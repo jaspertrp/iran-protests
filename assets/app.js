@@ -2225,8 +2225,8 @@
 
   function videoChannels() {
     return el("section", null,
-      el("h3", { text: "Watch and learn" }),
-      el("p", { class: "small muted", text: "Video channels that follow the protests and explain what is happening in Iran. They are commentary with their own views, not sources for the protests on the map." }),
+      el("h2", { text: "Watch and learn" }),
+      el("p", { class: "muted", text: "Video channels that follow the protests and explain what is happening in Iran. They are commentary with their own views, not sources for the protests on the map." }),
       el("ul", { class: "channels" }, CHANNELS.map(function (c) {
         return el("li", null,
           el("a", { href: c.url, target: "_blank", rel: "noopener", text: c.name }),
@@ -2337,10 +2337,24 @@
       entries.length > newsShown ? el("button", { type: "button", class: "btn ghost", "data-key": "more-news", onclick: function () { newsShown += NEWS_STEP * 2; renderPanel(); } }, "Show older protests") : null);
   }
 
+  // The tabs at the top of the overview: the protests and their news, or the video channels.
+  var panelTab = "news";
+  function panelTabs() {
+    var tabs = [["news", "News"], ["watch", "Watch and learn"]];
+    return el("div", { class: "seg paneltabs", role: "tablist", "aria-label": "Panel" }, tabs.map(function (t) {
+      var on = panelTab === t[0];
+      return el("button", { type: "button", role: "tab", "aria-selected": String(on), "aria-pressed": String(on), "data-key": "tab-" + t[0], onclick: function () { if (!on) { panelTab = t[0]; renderPanel(); } } }, t[1]);
+    }));
+  }
+
   function overviewPanel() {
+    if (panelTab === "watch") {
+      return el("div", { class: "scroll" }, panelTabs(), videoChannels());
+    }
     var s = view.stats;
     var narrowed = hasFilters() || !isWhole();
     return el("div", { class: "scroll" },
+      panelTabs(),
       el("div", { class: "head" },
         el("h2", { text: "One voice, everywhere" }),
         el("p", { class: "muted", text: "Since 28 December 2025, Iranians have protested against the regime inside Iran and in cities around the world. " + (state.style === "dots" ? "Each dot is one protest: click it to read what happened and where that is known from." : "Each circle is a place: click it to see its protests, what happened and where that is known from.") })),
@@ -2353,7 +2367,6 @@
       newsSection(),
       el("div", null, el("button", { type: "button", class: "btn primary", "data-key": "next", disabled: visible.length === 0, onclick: function () { var rows = ordered(); if (rows[0]) openProtest(rows[0].row, true); } }, "Go through the protests")),
       typeList(),
-      videoChannels(),
       rankList("Countries abroad", view.countries, pickCountry, "countries"),
       rankList("Provinces of Iran", view.provinces, pickProvince, "provinces"),
       el("div", { class: "credit" },
