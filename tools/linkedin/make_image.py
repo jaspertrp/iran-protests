@@ -4,8 +4,9 @@ Use: python3 tools/linkedin/make_image.py [source/protests.csv] [output .png]
      (defaults: source/protests.csv, iran_protests_linkedin.png in the current folder)
 
 Needs: geopandas, matplotlib, numpy, pillow, and the Inter font installed.
-The counts in the picture come from protests.csv: every protest the site shows (rows marked Uncertain and the two
-kinds that are not protests by Iranians are left out), the places inside Iran, and the cities and countries abroad.
+The counts in the picture come from protests.csv (rows marked Uncertain left out): the total is every protest the site
+shows; the places inside Iran; and the cities and countries abroad, which also count the celebrations by non-Iranians
+of Khamenei's death and the regime images torn down abroad.
 world.geojson is Natural Earth 1:110m (public domain); flag.png is the lion-and-sun flag.
 """
 import csv, os, sys
@@ -15,15 +16,20 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else "iran_protests_linkedin.png"
 
 # point groups: i inside Iran, g wall slogans and posters in Iran, p prison hunger strikes, a abroad
 GROUP = {"Inside Iran": "i", "Strikes / economic protests – inside Iran": "i", "Posters / stickers – inside Iran": "g",
-         "Graffiti – inside Iran": "g", "Prison hunger strike": "p", "Diaspora / abroad": "a", "Graffiti – abroad": "a"}
-ABROAD = ("Diaspora / abroad", "Graffiti – abroad")
+         "Graffiti – inside Iran": "g", "Prison hunger strike": "p", "Diaspora / abroad": "a", "Graffiti – abroad": "a",
+         "Regime images torn down – abroad": "a", "Non-Iranian celebration (Khamenei's death)": "a"}
+# The total is the number of protests the site shows. The dots and the cities abroad also include the
+# celebrations by non-Iranians and the regime images torn down abroad; the countries include the images torn down.
+ON_SITE = {"Inside Iran", "Strikes / economic protests – inside Iran", "Posters / stickers – inside Iran", "Graffiti – inside Iran",
+           "Prison hunger strike", "Diaspora / abroad", "Graffiti – abroad"}
+COUNTRY_SCOPES = ("Diaspora / abroad", "Graffiti – abroad", "Regime images torn down – abroad")
 N_EV, countries, points = 0, set(), []
 with open(SOURCE, encoding="utf-8", newline="") as f:
     for r in csv.DictReader(f):
         if r["state"] == "Uncertain" or r["scope"] not in GROUP or not r["date"]:
             continue
-        N_EV += 1
-        if r["scope"] in ABROAD:
+        N_EV += r["scope"] in ON_SITE
+        if r["scope"] in COUNTRY_SCOPES:
             countries.add(r["country"])
         if r["lat"] and r["lon"]:
             points.append((round(float(r["lat"]), 4), round(float(r["lon"]), 4), GROUP[r["scope"]]))
