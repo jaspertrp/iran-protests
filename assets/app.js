@@ -2225,7 +2225,7 @@
 
   function videoChannels() {
     return el("section", null,
-      el("h2", { text: "Watch and learn" }),
+      el("h2", { text: "Watch & Learn" }),
       el("p", { class: "muted", text: "Video channels that follow the protests and explain what is happening in Iran. They are commentary with their own views, not sources for the protests on the map." }),
       el("ul", { class: "channels" }, CHANNELS.map(function (c) {
         return el("li", null,
@@ -2340,7 +2340,7 @@
   // The tabs at the top of the overview: the protests and their news, or the video channels.
   var panelTab = "news";
   function panelTabs() {
-    var tabs = [["news", "News"], ["watch", "Watch and learn"], ["support", "Support"]];
+    var tabs = [["news", "News"], ["watch", "Watch & Learn"], ["support", "Support"]];
     return el("div", { class: "seg paneltabs", role: "tablist", "aria-label": "Panel" }, tabs.map(function (t) {
       var on = panelTab === t[0];
       return el("button", { type: "button", role: "tab", "aria-selected": String(on), "aria-pressed": String(on), "data-key": "tab-" + t[0], onclick: function () { if (!on) { panelTab = t[0]; renderPanel(); } } }, t[1]);
