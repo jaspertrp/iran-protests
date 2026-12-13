@@ -2340,7 +2340,7 @@
   // The tabs at the top of the overview: the protests and their news, or the video channels.
   var panelTab = "news";
   function panelTabs() {
-    var tabs = [["news", "News"], ["watch", "Watch and learn"]];
+    var tabs = [["news", "News"], ["watch", "Watch and learn"], ["support", "Support"]];
     return el("div", { class: "seg paneltabs", role: "tablist", "aria-label": "Panel" }, tabs.map(function (t) {
       var on = panelTab === t[0];
       return el("button", { type: "button", role: "tab", "aria-selected": String(on), "aria-pressed": String(on), "data-key": "tab-" + t[0], onclick: function () { if (!on) { panelTab = t[0]; renderPanel(); } } }, t[1]);
@@ -2350,6 +2350,13 @@
   function overviewPanel() {
     if (panelTab === "watch") {
       return el("div", { class: "scroll" }, panelTabs(), videoChannels());
+    }
+    if (panelTab === "support") {
+      return el("div", { class: "scroll" }, panelTabs(),
+        el("section", null,
+          el("h2", { text: "Support" }),
+          el("p", { class: "muted", text: "This page is under construction." }),
+          el("p", null, "Suggestions are welcome by email: ", el("a", { href: "mailto:jasper@therightplace.nl?subject=Iran%20protests%20map", text: "jasper@therightplace.nl" }))));
     }
     var s = view.stats;
     var narrowed = hasFilters() || !isWhole();
