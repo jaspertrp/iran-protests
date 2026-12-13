@@ -1,4 +1,4 @@
-# Rebuilds data/protests.json and feed.xml whenever the protests in source/ change,
+# Rebuilds data/protests.json, feed.xml and data/shields.json whenever the data in source/ changes,
 # so a row fixed on GitHub reaches the map without anything run by hand.
 name: Build the map data
 
@@ -9,6 +9,7 @@ on:
       - "source/**"
       - "tools/build_data.py"
       - "tools/check_source.py"
+      - "tools/build_shields.py"
   workflow_dispatch:
 
 permissions:
@@ -30,15 +31,18 @@ jobs:
       - name: Build data/protests.json and feed.xml
         run: python3 tools/build_data.py source data/protests.json
 
+      - name: Build data/shields.json
+        run: python3 tools/build_shields.py source/human_shields.json data/shields.json
+
       - name: Commit the rebuilt files if they changed
         run: |
-          if git diff --quiet -- data/protests.json feed.xml; then
+          if git diff --quiet -- data/protests.json feed.xml data/shields.json; then
             echo "Nothing changed."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/protests.json feed.xml
+          git add data/protests.json feed.xml data/shields.json
           git commit -m "Rebuild map data from source/ (${GITHUB_SHA::7})"
           git pull --rebase origin gh-pages
           git push origin HEAD:gh-pages

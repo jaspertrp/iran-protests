@@ -155,3 +155,17 @@ The buttons on the map switch between three ways of drawing: **Places** (default
 
 - The list follows every filter above it (where, kind, country, province, search and period). It is sorted newest first; the Sort menu also gives oldest first, place, country or province, kind, and most sources first. The order is kept in the address (`sort=`), and the arrows of an open protest follow it.
 - When the map opens, every city abroad is joined to Tehran. After three seconds a spark runs along each line to Tehran, taking the line away behind it, and all sparks arrive together. In Tehran the sparks fly out again and become the lion and sun of Iran's historic flag, drawn in light, with "Javid Shah" (in Persian and English) under it; after a few seconds it fades. The drawing is kept in `assets/app.js` as lines of points (`LION_LINES`). With "reduce motion" switched on in the system, this is left out. The "Lines to Tehran" box still shows the lines for good; it is not kept in the address, so a shared link always opens with the sparks.
+
+## Maps on this site
+
+The same app shows more than one map. Each page picks its map with `data-map` on its `<body>`; the settings of each map
+(its data file, kinds, colours and wording) are in `MAPS` at the top of `assets/app.js`.
+
+| Page | Map | Data |
+| --- | --- | --- |
+| `index.html` | Protests by Iranians since 28 December 2025 | `source/protests.csv` → `data/protests.json` |
+| `shields.html` | Iran: civilians as shields, May 2025 to December 2026 | `source/human_shields.json` → `data/shields.json` (`tools/build_shields.py`) |
+
+The human-shields cases came from the earlier site jaspertrp/iran-human-shields. Their photos and videos are in
+`media/shields/` (credits in `media/shields/MEDIA_CREDITS.md`); the full dataset as CSV, GeoJSON and GeoPackage is in
+`downloads/`. A new map needs its data file, an entry in `MAPS` and a copy of `index.html` with its own `data-map`.

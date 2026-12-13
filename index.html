@@ -31,6 +31,7 @@
   <div id="app" class="loading">
     <header class="top">
       <div class="title">
+        <nav class="maps" aria-label="Maps"><a href="./" aria-current="page">Protests</a><a href="shields.html">Human shields</a></nav>
         <h1>Iranians stand united against the regime</h1>
         <p id="summary" class="muted">Loading the protests</p>
       </div>
@@ -88,12 +89,6 @@
             </div>
           </div>
           <ul class="legend" id="legend">
-            <li><span class="sym circle t-street"></span>Protest in Iran</li>
-            <li><span class="sym circle t-abroad"></span>Rally abroad</li>
-            <li><span class="sym square t-strike"></span>Strike or economic protest</li>
-            <li><span class="sym prison t-prison"></span>Prison hunger strike</li>
-            <li><span class="sym diamond t-wall"></span>Wall slogan or poster</li>
-            <li><span class="sym triangle t-regime"></span>Regime supporters (not counted)</li>
             <li id="legend-links"><span class="line"></span>Line from Tehran to a city abroad</li>
             <li class="muted" id="legend-note">One circle per place, in the colour of its most common kind</li>
           </ul>
@@ -101,11 +96,6 @@
           <div class="float empty" id="empty">Loading the protests</div>
         </div>
         <ul class="key" aria-label="Kinds of protest on the map">
-          <li><span class="sym circle t-street"></span>Protest in Iran</li>
-          <li><span class="sym circle t-abroad"></span>Rally abroad</li>
-          <li><span class="sym square t-strike"></span>Strike</li>
-          <li><span class="sym prison t-prison"></span>Prison</li>
-          <li><span class="sym diamond t-wall"></span>Wall slogan</li>
         </ul>
         <div class="timeline">
           <button type="button" id="play" class="btn outline">Play</button>

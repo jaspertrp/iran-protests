@@ -15,31 +15,99 @@
     return owner && name ? "https://github.com/" + owner[1] + "/" + name : "https://github.com/jaspertrp/iran-protests";
   })();
 
-  var START = Date.UTC(2025, 11, 28);
+  var START = Date.UTC(2025, 11, 28); // set again from the data file: its first day
   var DAY_MS = 86400000;
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  // The types of protest on the map. Each has its own colour and its own shape, so a type never depends on colour alone.
-  // The colours are checked to stay apart for people who see red and green alike. The same colours are in style.css.
-  var TYPES = [
-    { id: "street", one: "Protest in Iran", many: "Protests in Iran", color: "#ff3b3b", shape: "circle" },
-    { id: "abroad", one: "Rally abroad", many: "Rallies abroad", color: "#f2c14e", shape: "circle" },
-    { id: "strike", one: "Strike or economic protest", many: "Strikes and economic protests", color: "#6ab3fd", shape: "square" },
-    { id: "prison", one: "Prison hunger strike", many: "Prison hunger strikes", color: "#9461e8", shape: "prison" },
-    { id: "wall", one: "Wall slogan or poster", many: "Wall slogans and posters", color: "#5ef9f1", shape: "diamond" },
-    { id: "regime", one: "Protest by regime supporters", many: "Protests by regime supporters", color: "#169b62", shape: "triangle" }
-  ];
-  // Supporters of the regime protesting against its own leaders or policies. They are on the map in their own colour, but
-  // they are not protests against the regime, so no number of protests, place, country or bar of the timeline counts them.
-  var REGIME = 5;
+
+  // ---------- the maps ----------
+  // The same app shows several maps. A page picks one with data-map on its body; everything that differs is here.
+  var MAPS = {
+    protests: {
+      data: "data/protests.json",
+      key: "iran-protests",
+      title: "Map of protests by Iranians since 28 December 2025",
+      one: "protest", many: "protests",
+      // The types of protest on the map. Each has its own colour and its own shape, so a type never depends on colour alone.
+      // The colours are checked to stay apart for people who see red and green alike. The same colours are in style.css.
+      types: [
+        { id: "street", one: "Protest in Iran", many: "Protests in Iran", short: "Protest in Iran", color: "#ff3b3b", shape: "circle" },
+        { id: "abroad", one: "Rally abroad", many: "Rallies abroad", short: "Rally abroad", color: "#f2c14e", shape: "circle" },
+        { id: "strike", one: "Strike or economic protest", many: "Strikes and economic protests", short: "Strike", color: "#6ab3fd", shape: "square" },
+        { id: "prison", one: "Prison hunger strike", many: "Prison hunger strikes", short: "Prison", color: "#9461e8", shape: "prison" },
+        { id: "wall", one: "Wall slogan or poster", many: "Wall slogans and posters", short: "Wall slogan", color: "#5ef9f1", shape: "diamond" },
+        { id: "regime", one: "Protest by regime supporters", many: "Protests by regime supporters", short: "Regime supporters", legend: "Regime supporters (not counted)", color: "#169b62", shape: "triangle" }
+      ],
+      // Index = the scope code in the data file.
+      groups: ["in", "out", "in", "in", "in", "out", "in", "in"],
+      typeOf: [0, 1, 2, 3, 4, 4, 4, 5],
+      // The timeline stacks the types in this order, from the bottom up.
+      stack: [0, 2, 3, 4, 1, 5],
+      prison: 3,  // the place of the prison hunger strikes in types: drawn as one prison per place
+      // Supporters of the regime protesting against its own leaders or policies. They are on the map in their own colour,
+      // but they are not protests against the regime, so no number, place, country or bar of the timeline counts them.
+      regime: 5,
+      abroad: true,
+      feed: true,
+      stateLabel: ["", "Day taken from post time", "Attempted: banned or blocked"],
+      stateNote: ["", "The source gives no day, so the day is the one the report was posted on", "The authorities banned or blocked this rally"],
+      kindLabel: "Kind of protest", kindsTitle: "Kinds of protest", allKinds: "All kinds of protest",
+      headline: "One voice, everywhere",
+      intro: "Since 28 December 2025, Iranians have protested against the regime inside Iran and in cities around the world. ",
+      credit: [
+        "A protest is counted when a public source gives its place and its day, so the real number is higher. Counted are rallies and marches, strikes, prison hunger strikes, and slogans and posters on walls.",
+        "Main sources: Iran Human Rights Monitor, Iran International, HRANA, NCRI, Iran News Update, Iran Monitor, ISW-CTP, INSS, FDD, Vahid Online, Kayhan London, Independent Persian, Manoto, Hengaw, Wikipedia, the Crowd Counting Consortium, labour and retirees' channels, city assembly registers and local news. Each protest lists its own sources."
+      ]
+    },
+    shields: {
+      data: "data/shields.json",
+      key: "iran-shields",
+      title: "Iran: civilians as shields",
+      one: "case", many: "cases",
+      types: [
+        { id: "school", one: "Forces in a school", many: "Schools", color: "#f2c14e", shape: "circle" },
+        { id: "hospital", one: "Forces in a hospital or clinic", many: "Hospitals and clinics", color: "#ff5a5f", shape: "circle" },
+        { id: "mosque", one: "Forces in a mosque", many: "Mosques", color: "#4cc9f0", shape: "circle" },
+        { id: "sport", one: "Forces in a stadium or sports hall", many: "Stadiums and sports halls", color: "#b388ff", shape: "circle" },
+        { id: "univ", one: "Forces in a university or dormitory", many: "Universities and dormitories", color: "#7bd389", shape: "circle" },
+        { id: "civil", one: "Forces in another civilian building", many: "Other civilian buildings", color: "#c3cad6", shape: "circle" },
+        { id: "launch", one: "Weapons among homes", many: "Weapons among homes", color: "#ff8c42", shape: "square" },
+        { id: "prison", one: "Prisoners kept at risk", many: "Prisoners kept at risk", color: "#e07be0", shape: "diamond" },
+        { id: "child", one: "Children at checkpoints or armed", many: "Children at checkpoints", color: "#ff9ecf", shape: "triangle" },
+        { id: "display", one: "Missiles shown among crowds", many: "Missiles among crowds", color: "#d4a373", shape: "square" },
+        { id: "chain", one: "Human chains at threatened sites", many: "Human chains at threatened sites", color: "#3a86ff", shape: "triangle" }
+      ],
+      groups: ["in", "in", "in", "in", "in", "in", "in", "in", "in", "in", "in"],
+      typeOf: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      stack: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      prison: -1,
+      regime: -1,
+      abroad: false,
+      feed: false,
+      stateLabel: ["", "Only the month is known"],
+      stateNote: ["", "The sources give the month but not the day, so the case is shown on the first of the month"],
+      kindLabel: "Kind of place", kindsTitle: "Kinds of place", allKinds: "All kinds of place",
+      headline: "Civilians as shields",
+      intro: "Reported cases, from May 2025 to December 2026, of Iran's armed and security forces placing themselves, their weapons or prisoners among civilians: forces in schools, hospitals, mosques and sports halls, launchers among homes, children at checkpoints, and civilians gathered by the state at sites it said were threatened. ",
+      credit: [
+        "Every case has a place, a date, its sources and a rating of how strong the evidence is. Strong: five or more independent outlets, or confirmed by geolocation, satellite imagery or an official statement. Moderate: two to four independent outlets. Limited: one outlet, usually an eyewitness message to a news channel; these are claims, not established facts.",
+        "Outlets are counted by the organisation that first reported, so a reprint counts once. The photos and videos shown on this site are free-licensed copies from Wikimedia Commons."
+      ]
+    }
+  };
+  var MAP_ID = (document.body && document.body.getAttribute("data-map")) || "protests";
+  var CFG = MAPS[MAP_ID] || MAPS.protests;
+  var ONE = CFG.one;
+  var MANY = CFG.many;
+  var TYPES = CFG.types;
+  var REGIME = CFG.regime;
+  var PRISON = CFG.prison;
   // When only the protests by regime supporters are shown, the numbers count those instead.
-  function counted(it) { return it.type !== REGIME || state.type === "regime"; }
-  // Index = the scope code in the data file.
-  var GROUPS = ["in", "out", "in", "in", "in", "out", "in", "in"];
-  var TYPE_OF = [0, 1, 2, 3, 4, 4, 4, 5];
-  // The timeline stacks the types in this order, from the bottom up.
-  var STACK = [0, 2, 3, 4, 1, 5];
-  var STATE_LABEL = ["", "Day taken from post time", "Attempted: banned or blocked"];
-  var STATE_NOTE = ["", "The source gives no day, so the day is the one the report was posted on", "The authorities banned or blocked this rally"];
+  function counted(it) { return it.type !== REGIME || state.type === (TYPES[REGIME] || {}).id; }
+  var GROUPS = CFG.groups;
+  var TYPE_OF = CFG.typeOf;
+  var STACK = CFG.stack;
+  var STATE_LABEL = CFG.stateLabel;
+  var STATE_NOTE = CFG.stateNote;
   var JS_LABEL = ["", "Javid Shah chanted", "Javid Shah written"];
   // Four provinces have a second spelling in the data. The map shows one name for each.
   var PROVINCES = {
@@ -65,7 +133,7 @@
   var base = [];        // the protests that pass the filters, whatever their day
   var baseAnyType = []; // the same, but for every type: for the numbers per type
   var visible = [];     // the protests of base inside the period shown
-  var view = { byPlace: new Map(), types: [0, 0, 0, 0, 0, 0], stats: { protests: 0, places: 0, cities: 0, countries: 0 }, countries: [], provinces: [] };
+  var view = { byPlace: new Map(), types: [], stats: { protests: 0, places: 0, cities: 0, countries: 0 }, countries: [], provinces: [] };
   var expanded = { countries: false, provinces: false, place: false };
   var playTimer = 0;
   var searchTimer = 0;
@@ -214,7 +282,7 @@
   // Nothing is loaded from those sites until the visitor asks for it.
   var MEDIA_LABEL = { x: "Post on X", t: "Post on Telegram", ig: "Post on Instagram", yt: "Video on YouTube", c: "Video on Wikimedia Commons" };
   var MEDIA_SITE = { x: "x.com", t: "t.me", ig: "instagram.com", yt: "youtube.com", c: "Wikimedia Commons" };
-  var MEDIA_GONE = { "Deleted / unavailable": "removed", "Account suspended": "account suspended" };
+  var MEDIA_GONE = { "Deleted / unavailable": "removed", "Account suspended": "account suspended", "Only linked": "only linked" };
 
   // The page that the Wayback Machine keeps a copy of, or null.
   function unarchive(link) {
@@ -265,6 +333,7 @@
   }
 
   function buildData(raw) {
+    if (raw.first) START = Date.parse(raw.first + "T00:00:00Z");
     var S = raw.strings;
     var protests = raw.rows.map(function (r) {
       var group = GROUPS[r[4]];
@@ -324,7 +393,7 @@
       acc.lon += p.lon;
       acc.n += 1;
       // A prison and the town around it can share a place: the place then carries the name of the town.
-      if (p.type === 3) bump(acc.prisons, p.name);
+      if (p.type === PRISON) bump(acc.prisons, p.name);
       else bump(acc.names, p.group === "in" ? p.name : baseName(p.name));
       bump(acc.regions, regionOf(p));
       bump(acc.countries, p.country);
@@ -361,7 +430,7 @@
     });
     countries.sort(function (a, b) { return a.localeCompare(b); });
     var announced = protests.filter(function (p) { return p.announced; }).length;
-    return { asOf: raw.asOf, protests: protests, places: places, placeByKey: placeByKey, byRow: byRow, lastDay: lastDay, countries: countries, announced: announced, xposts: raw.xposts || {} };
+    return { asOf: raw.asOf, protests: protests, places: places, placeByKey: placeByKey, byRow: byRow, lastDay: lastDay, countries: countries, announced: announced, xposts: raw.xposts || {}, extra: raw.extra || {}, texts: raw.texts || [] };
   }
 
   // ---------- state ----------
@@ -599,7 +668,7 @@
       if (place.group === "in") insideIran = true;
     });
     if (points.length === 0) return;
-    if (!hasFilters()) { fitTo(WORLD, 5); return; }
+    if (!hasFilters()) { fitTo(CFG.abroad ? WORLD : IRAN, CFG.abroad ? 5 : 8); return; }
     fitTo(L.latLngBounds(points).pad(0.12), insideIran ? 9 : 7);
   }
 
@@ -1433,7 +1502,7 @@
       var others = list;
       var jailed = 0;
       if (place.prisonTotal) {
-        others = list.filter(function (it) { return it.type !== 3; });
+        others = list.filter(function (it) { return it.type !== PRISON; });
         jailed = list.length - others.length;
       }
       var count = others.length;
@@ -1485,7 +1554,7 @@
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2;
     var openJail = null;
-    if (chosen && chosen.type === 3) openJail = chosen.placeKey;
+    if (chosen && chosen.type === PRISON) openJail = chosen.placeKey;
     else if (state.key && !state.row && state.prison) openJail = state.key;
     if (openJail) {
       var jail = drawn.prisons.find(function (j) { return j.place.key === openJail; });
@@ -1524,7 +1593,7 @@
   function drawPlaces(ctx, bounds, zoom, chosen) {
     ctx.lineWidth = 0.8;
     ctx.strokeStyle = "rgba(11, 15, 23, 0.85)";
-    var tally = [0, 0, 0, 0, 0, 0];
+    var tally = TYPES.map(function () { return 0; });
     data.places.forEach(function (place) {
       var list = view.byPlace.get(place.key);
       if (!list) return;
@@ -1532,12 +1601,12 @@
       var r = placeRadius(count, zoom);
       var centre = map.latLngToLayerPoint([place.lat, place.lon]);
       if (centre.x + r < bounds.min.x || centre.x - r > bounds.max.x || centre.y + r < bounds.min.y || centre.y - r > bounds.max.y) return;
-      tally[0] = tally[1] = tally[2] = tally[3] = tally[4] = tally[5] = 0;
+      tally.fill(0);
       list.forEach(function (it) { tally[it.type] += 1; });
-      // A place takes the colour of its most common protest against the regime; only a place with none is green.
-      var main = 0;
-      for (var t = 1; t < 5; t++) if (tally[t] > tally[main]) main = t;
-      if (tally[main] === 0 && tally[REGIME] > 0) main = REGIME;
+      // A place takes the colour of its most common kind; protests by regime supporters only when there is nothing else.
+      var main = REGIME === 0 ? 1 : 0;
+      for (var t = 0; t < TYPES.length; t++) if (t !== REGIME && tally[t] > tally[main]) main = t;
+      if (tally[main] === 0 && REGIME >= 0 && tally[REGIME] > 0) main = REGIME;
       ctx.fillStyle = TYPES[main].color;
       ctx.globalAlpha = state.style === "big" ? 0.85 : 1;
       if (main === REGIME) {
@@ -1551,7 +1620,7 @@
       ctx.globalAlpha = 1;
       ctx.stroke();
       // A place that also had protests by regime supporters gets a small green triangle at its upper right.
-      if (main !== REGIME && tally[REGIME] > 0) {
+      if (REGIME >= 0 && main !== REGIME && tally[REGIME] > 0) {
         ctx.fillStyle = TYPES[REGIME].color;
         drawShape(ctx, "triangle", centre.x + r + 2.5, centre.y - r - 1, Math.max(2.6, r * 0.62), true);
       }
@@ -1650,7 +1719,7 @@
     if (state.style !== "dots") {
       var at = placeAt(event.layerPoint, 2);
       if (!at) { clearHover(); return; }
-      showHover("k" + at.place.key, at.x, at.y, at.r + 3, at.place.name + ": " + plural(at.count, "protest", "protests") + ". Click to see them");
+      showHover("k" + at.place.key, at.x, at.y, at.r + 3, at.place.name + ": " + plural(at.count, ONE, MANY) + ". Click to see them");
       return;
     }
     var jail = prisonAt(event.layerPoint, 2);
@@ -1664,7 +1733,7 @@
     var pile = drawn.byKey.get(protest.placeKey);
     if (!pile) { clearHover(); return; }
     if (pile.free) showHover("p" + protest.row, drawn.xs[k], drawn.ys[k], drawn.radius + 3, formatDate(protest.date) + " · " + (protest.name || "Untitled"));
-    else showHover("k" + pile.place.key, pile.x, pile.y, pile.extent + 2, pile.place.name + ": " + plural(pile.count, "protest", "protests") + ". Click to zoom in");
+    else showHover("k" + pile.place.key, pile.x, pile.y, pile.extent + 2, pile.place.name + ": " + plural(pile.count, ONE, MANY) + ". Click to zoom in");
   }
 
   // A click on a dot that lies free opens that protest. A click on a pressed pile zooms in to where its dots lie free;
@@ -1791,8 +1860,63 @@
   }
   var intro = null;
 
+  // The parts of the page that differ per map: the legend, the key under the map, and the controls for rallies abroad.
+  function setUpMapPage() {
+    var legend = $("legend");
+    var before = $("legend-links");
+    Array.prototype.slice.call(legend.querySelectorAll("li.kind")).forEach(function (li) { li.remove(); });
+    TYPES.forEach(function (type, index) {
+      legend.insertBefore(el("li", { class: "kind" }, symbol(index), type.legend || type.one), before);
+    });
+    var key = document.querySelector(".key");
+    if (key) {
+      key.textContent = "";
+      TYPES.forEach(function (type, index) { if (index !== REGIME) key.appendChild(el("li", null, symbol(index), type.short || type.many)); });
+    }
+    if (!CFG.abroad) {
+      ["links-label", "legend-links", "fit-world", "country"].forEach(function (id) { if ($(id)) { $(id).hidden = true; $(id).style.display = "none"; } });
+      var chips = document.querySelector(".chips");
+      if (chips) { chips.hidden = true; chips.style.display = "none"; }
+      $("search").placeholder = "Search place, town or text";
+    }
+  }
+
+  // The details a map keeps beside the common fields (for now the cases of civilians used as shields).
+  function extraOf(protest) { return data.extra[String(protest.row)] || null; }
+  function noteText(index) { return index === undefined || index === null ? "" : data.texts[index] || ""; }
+
+  function extraTop(protest) {
+    var x = extraOf(protest);
+    if (!x) return null;
+    return [
+      x.badges ? el("div", { class: "tags" }, x.badges.map(function (b) { return el("span", { class: "tag" + (/Strong/.test(b) ? " gold" : /struck|Strike/.test(b) ? " warn" : ""), text: b }); })) : null,
+      noteText(x.more) ? el("p", { class: "muted", text: noteText(x.more) }) : null,
+      x.harm ? el("p", { text: x.harm }) : null,
+      x.check ? el("p", { class: "note", text: "Needs checking: " + x.check }) : null,
+      noteText(x.frame) ? el("p", { class: "note", text: noteText(x.frame) }) : null,
+      x.whonote ? el("p", { class: "note", text: x.whonote }) : null,
+      x.photos && x.photos.length ? el("section", null, el("h3", { text: "Photos and video on this site" }), el("div", { class: "photos" }, x.photos.map(function (m) {
+        var shown = m.v ? el("video", { controls: true, preload: "none", poster: m.f, src: m.v }) : el("img", { src: m.f, alt: m.c || m.p || "", loading: "lazy", width: m.w || null, height: m.h || null });
+        return el("figure", { class: "photo" }, shown, el("figcaption", { class: "small muted" }, [m.c || m.p || "", m.cr ? (m.v ? " Video: " : " Photo: ") + m.cr + (m.l ? ", " + m.l : "") : "", " "], ext(m.u, "Original")));
+      }))) : null
+    ];
+  }
+
+  function extraBottom(protest) {
+    var x = extraOf(protest);
+    if (!x) return null;
+    return [
+      x.facts && x.facts.length ? el("section", null, el("h3", { text: "Details" }), el("dl", { class: "facts" }, x.facts.map(function (f) { return [el("dt", { text: f[0] }), el("dd", { text: f[1] })]; }))) : null,
+      (x.groups || []).map(function (g) {
+        return el("section", null, el("h3", { text: g[0] + " (" + g[1].length + ")" }),
+          el("ol", { class: "sources" }, g[1].map(function (s) { return el("li", null, s[0] + ": ", ext(s[1], linkLabel(s[1]))); })));
+      }),
+      noteText(x.legal) ? el("details", { class: "legal" }, el("summary", { text: "What the law says" }), el("p", { text: noteText(x.legal) })) : null
+    ];
+  }
+
   function startIntro() {
-    if (reducedMotion() || state.embed || state.view !== "map" || state.row || state.key) return;
+    if (!CFG.abroad || reducedMotion() || state.embed || state.view !== "map" || state.row || state.key) return;
     intro = { phase: "lines", timer: 0, frame: 0, canvas: null, places: [], begun: 0 };
     // The golden lines and the lion are made of light: on a light map the map itself is dimmed for as long as they show.
     $("map").classList.toggle("dimmed", themeOf().labels === "light");
@@ -2001,13 +2125,13 @@
     var parts = [];
     if (s.places > 0) parts.push(plural(s.places, "place", "places") + " inside Iran");
     if (s.cities > 0) parts.push(plural(s.cities, "city", "cities") + " in " + plural(s.countries, "country", "countries") + " abroad");
-    $("summary").textContent = plural(s.protests, "protest", "protests") + (parts.length ? " in " + parts.join(" and ") : "");
+    $("summary").textContent = plural(s.protests, ONE, MANY) + (parts.length ? " in " + parts.join(" and ") : "");
     var jump = $("jump-news");
     if (jump) {
       var last = data.protests.reduce(function (best, it) { return !best || it.day > best.day ? it : best; }, null);
       var that = last ? data.protests.filter(function (it) { return it.day === last.day; }).length : 0;
       jump.hidden = !last || Boolean(state.row || state.key);
-      if (last) $("jump-text").textContent = "Latest: " + formatDate(last.date) + ", " + plural(that, "protest", "protests") + (freshCount ? " \u00b7 " + fmt(freshCount) + " new since your last visit" : "");
+      if (last) $("jump-text").textContent = "Latest: " + formatDate(last.date) + ", " + plural(that, ONE, MANY) + (freshCount ? " \u00b7 " + fmt(freshCount) + " new since your last visit" : "");
     }
     $("tab-map").setAttribute("aria-pressed", String(state.view === "map"));
     $("tab-list").setAttribute("aria-pressed", String(state.view === "list"));
@@ -2031,8 +2155,8 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-style]"), function (button) {
       button.setAttribute("aria-pressed", String(button.getAttribute("data-style") === state.style));
     });
-    $("legend-note").textContent = state.style === "dots" ? "One dot is one protest"
-      : state.style === "big" ? "One circle per place, bigger with more protests, in the colour of its most common kind"
+    $("legend-note").textContent = state.style === "dots" ? "One dot is one " + ONE
+      : state.style === "big" ? "One circle per place, bigger with more " + MANY + ", in the colour of its most common kind"
       : "One circle per place, in the colour of its most common kind";
     $("clear").hidden = !hasFilters();
   }
@@ -2110,14 +2234,14 @@
     day.hidden = !(state.view === "map" && !isWhole());
     if (!day.hidden) {
       day.textContent = "";
-      append(day, [el("strong", { text: formatDay(to) }), el("span", { text: plural(view.stats.protests, "protest", "protests") + " since " + formatDay(from) })]);
+      append(day, [el("strong", { text: formatDay(to) }), el("span", { text: plural(view.stats.protests, ONE, MANY) + " since " + formatDay(from) })]);
     }
     var empty = $("empty");
     empty.hidden = visible.length > 0;
     if (!empty.hidden) {
       empty.textContent = "";
       append(empty, [
-        "No protests match these filters",
+        "No " + MANY + " match these filters",
         hasFilters() ? el("button", { type: "button", class: "btn outline", onclick: clearFilters }, "Clear filters") : null,
         isWhole() ? null : el("button", { type: "button", class: "btn outline", onclick: showWhole }, "Show whole period")
       ]);
@@ -2136,7 +2260,7 @@
     { id: "old", label: "Oldest first" },
     { id: "place", label: "Place, A to Z" },
     { id: "region", label: "Country or province, A to Z" },
-    { id: "kind", label: "Kind of protest" },
+    { id: "kind", label: CFG.kindLabel },
     { id: "sources", label: "Most sources first" }
   ];
   var orderedFor = null;
@@ -2170,7 +2294,7 @@
     var signature = [state.region, state.type, state.country, state.prov, state.media, state.q, state.from, state.to, state.sort].join("|");
     if (listItems !== signature) { listItems = signature; box.scrollTop = 0; }
     var rows = ordered();
-    $("list-count").textContent = rows.length === 0 ? "No protests match these filters" : plural(rows.length, "protest", "protests");
+    $("list-count").textContent = rows.length === 0 ? "No " + MANY + " match these filters" : plural(rows.length, ONE, MANY);
     listInner.style.height = rows.length * ROW + "px";
     var top = box.scrollTop - listInner.offsetTop;
     var first = Math.max(0, Math.floor(top / ROW) - 8);
@@ -2196,7 +2320,9 @@
 
   // The mark of a type: its colour and its shape.
   function symbol(type) {
-    return el("span", { class: "sym " + TYPES[type].shape + " t-" + TYPES[type].id, "aria-hidden": "true" });
+    var node = el("span", { class: "sym " + TYPES[type].shape + " t-" + TYPES[type].id, "aria-hidden": "true" });
+    node.style.setProperty("--type", TYPES[type].color);
+    return node;
   }
 
   function tile(value, label) {
@@ -2206,13 +2332,13 @@
   // The types with their marks and their numbers: the key to the map. A click shows one type only, a second click all again.
   function typeList() {
     return el("section", null,
-      el("h3", { text: "Kinds of protest" }),
+      el("h3", { text: CFG.kindsTitle }),
       el("ul", { class: "rank" }, TYPES.map(function (type, index) {
         var on = state.type === type.id;
         return el("li", null, el("button", { type: "button", class: on ? "on" : null, "aria-pressed": String(on), "data-key": "type-" + type.id, onclick: function () { setFilter({ type: on ? "" : type.id }, "if none"); } },
           el("span", { class: "with-sym" }, symbol(index), type.many), el("span", { class: "count", text: fmt(view.types[index]) })));
       })),
-      el("p", { class: "small muted", text: "Protests by regime supporters are rallies of the regime's own camp against its leaders or policies. They are shown in green and are not counted with the protests against the regime." }));
+      REGIME < 0 ? null : el("p", { class: "small muted", text: "Protests by regime supporters are rallies of the regime's own camp against its leaders or policies. They are shown in green and are not counted with the protests against the regime." }));
   }
 
   // Video channels that explain and follow the protests. They are commentary, not sources for single protests.
@@ -2251,7 +2377,7 @@
 
   // Kept in this browser only, never sent anywhere: the highest record number that was there at the visit before
   // this one, and the day of that visit. Records above that number were added since, whatever day they are about.
-  var VISIT = "iran-protests-visit";
+  var VISIT = CFG.key + "-visit";
   var freshRow = 0;     // 0: a first visit, or no memory in this browser; nothing is marked then
   var freshSince = "";
   var freshCount = 0;
@@ -2278,12 +2404,11 @@
     return el("p", { class: "freshline" },
       el("span", { class: "tag gold", text: fmt(freshCount) + " new" }),
       el("span", { text: " since your last visit" + (freshSince ? " on " + formatDate(freshSince) : "") + ". " }),
-      el("button", { type: "button", class: "link", "data-key": "fresh", onclick: function () { setFilter({ fresh: !state.fresh }, false); } }, state.fresh ? "Show all protests again" : "Show only these"));
+      el("button", { type: "button", class: "link", "data-key": "fresh", onclick: function () { setFilter({ fresh: !state.fresh }, false); } }, state.fresh ? "Show all " + MANY + " again" : "Show only these"));
   }
 
   // The side panel opens with the numbers in one row and, under them, the news: the newest protests first.
   var NEWS_STEP = 15;
-  var PRISON = 3;   // the place of the prison hunger strikes in TYPES
   var newsShown = NEWS_STEP;
   var WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -2322,7 +2447,7 @@
         day = it.day;
         parts.push(el("h4", { class: "newsday" },
           el("span", { text: WEEKDAYS[new Date(it.date + "T00:00:00Z").getUTCDay()] + " " + formatDate(it.date) }),
-          el("span", { class: "count", text: perDay.get(day) ? plural(perDay.get(day), "protest", "protests") : "" })));
+          el("span", { class: "count", text: perDay.get(day) ? plural(perDay.get(day), ONE, MANY) : "" })));
         list = el("ul", { class: "news" });
         parts.push(list);
       }
@@ -2330,11 +2455,11 @@
     });
     return el("section", { class: "newsbox" },
       el("div", { class: "newshead" },
-        el("h3", { text: state.fresh ? "New since your last visit" : "Latest protests" }),
-        el("span", { class: "small muted" }, fmt(week) + " in the last 7 days \u00b7 ", el("a", { href: "feed.xml", target: "_blank", rel: "noopener", title: "Follow the latest protests in a feed reader" }, "Feed"))),
+        el("h3", { text: state.fresh ? "New since your last visit" : "Latest " + MANY }),
+        el("span", { class: "small muted" }, fmt(week) + " in the last 7 days", CFG.feed ? [" \u00b7 ", el("a", { href: "feed.xml", target: "_blank", rel: "noopener", title: "Follow the latest protests in a feed reader" }, "Feed")] : null)),
       freshLine(),
       el("div", { class: "newsfeed" }, parts),
-      entries.length > newsShown ? el("button", { type: "button", class: "btn ghost", "data-key": "more-news", onclick: function () { newsShown += NEWS_STEP * 2; renderPanel(); } }, "Show older protests") : null);
+      entries.length > newsShown ? el("button", { type: "button", class: "btn ghost", "data-key": "more-news", onclick: function () { newsShown += NEWS_STEP * 2; renderPanel(); } }, "Show older " + MANY) : null);
   }
 
   // The tabs at the top of the overview: the protests and their news, or the video channels.
@@ -2363,24 +2488,24 @@
     return el("div", { class: "scroll" },
       panelTabs(),
       el("div", { class: "head" },
-        el("h2", { text: "One voice, everywhere" }),
-        el("p", { class: "muted", text: "Since 28 December 2025, Iranians have protested against the regime inside Iran and in cities around the world. " + (state.style === "dots" ? "Each dot is one protest: click it to read what happened and where that is known from." : "Each circle is a place: click it to see its protests, what happened and where that is known from.") })),
+        el("h2", { text: CFG.headline }),
+        el("p", { class: "muted", text: CFG.intro + (state.style === "dots" ? "Each dot is one " + ONE + ": click it to read what happened and where that is known from." : "Each circle is a place: click it to see its " + MANY + ", what happened and where that is known from.") })),
       el("div", { class: "tiles" },
-        tile(s.protests, s.protests === 1 ? "protest" : "protests"),
+        tile(s.protests, s.protests === 1 ? ONE : MANY),
         s.places > 0 || s.protests === 0 ? tile(s.places, s.places === 1 ? "place in Iran" : "places in Iran") : null,
         s.cities > 0 || s.protests === 0 ? tile(s.cities, s.cities === 1 ? "city abroad" : "cities abroad") : null,
         s.countries > 0 || s.protests === 0 ? tile(s.countries, s.countries === 1 ? "country" : "countries") : null),
-      narrowed ? el("p", { class: "small muted", text: "These numbers follow the filters and the period shown. All protests: " + fmt(data.protests.filter(function (it) { return it.type !== REGIME; }).length) }) : null,
+      narrowed ? el("p", { class: "small muted", text: "These numbers follow the filters and the period shown. All " + MANY + ": " + fmt(data.protests.filter(function (it) { return it.type !== REGIME; }).length) }) : null,
       newsSection(),
-      el("div", null, el("button", { type: "button", class: "btn primary", "data-key": "next", disabled: visible.length === 0, onclick: function () { var rows = ordered(); if (rows[0]) openProtest(rows[0].row, true); } }, "Go through the protests")),
+      el("div", null, el("button", { type: "button", class: "btn primary", "data-key": "next", disabled: visible.length === 0, onclick: function () { var rows = ordered(); if (rows[0]) openProtest(rows[0].row, true); } }, "Go through the " + MANY)),
       typeList(),
       rankList("Countries abroad", view.countries, pickCountry, "countries"),
       rankList("Provinces of Iran", view.provinces, pickProvince, "provinces"),
       el("div", { class: "credit" },
-        el("p", { text: "A protest is counted when a public source gives its place and its day, so the real number is higher. Counted are rallies and marches, strikes, prison hunger strikes, and slogans and posters on walls." }),
+        CFG.credit.slice(0, 1).map(function (text) { return el("p", { text: text }); }),
         data.announced > 0 ? el("p", { text: fmt(data.announced) + " rallies abroad are known only from a public event listing that announced them. They carry the tag \u201cAnnounced\u201d." }) : null,
         FORM_URL ? el("p", null, "Know one that is missing, or a better source? ", ext(formLink({ kind: FORM_NEW }), "Add it through the form")) : null,
-        el("p", { text: "Main sources: Iran Human Rights Monitor, Iran International, HRANA, NCRI, Iran News Update, Iran Monitor, ISW-CTP, INSS, FDD, Vahid Online, Kayhan London, Independent Persian, Manoto, Hengaw, Wikipedia, the Crowd Counting Consortium, labour and retirees' channels, city assembly registers and local news. Each protest lists its own sources." }),
+        CFG.credit.slice(1).map(function (text) { return el("p", { text: text }); }),
         el("p", { text: "This site sets no cookies and loads nothing from other websites. A post or video is fetched from X, Telegram, Instagram, YouTube or Wikimedia Commons only when you ask for it (or after you ticked \u201cShow posts right away\u201d); that website then sees your visit. What was new since your last visit is remembered in your own browser only." }),
         el("p", null, "Maps: Natural Earth; streets of Iran \u00a9 OpenStreetMap contributors; relief from the Mapzen terrain tiles (USGS, NOAA and others); satellite picture NASA Blue Marble. ", ext(REPO_URL + "#credits", "All credits")),
         el("p", null, "This map can be shown on another website, with a link back to this one. ", embedButton()),
@@ -2391,7 +2516,7 @@
   function embedButton() {
     var button = el("button", { type: "button", class: "link", "data-key": "embed" }, "Copy the embed code");
     button.addEventListener("click", function () {
-      var code = '<iframe src="' + fullAddress("/?embed=1") + '" title="Map of protests by Iranians since 28 December 2025" width="100%" height="560" style="border:0" loading="lazy"></iframe>';
+      var code = '<iframe src="' + fullAddress("/?embed=1") + '" title="' + CFG.title + '" width="100%" height="560" style="border:0" loading="lazy"></iframe>';
       var show = function (text) {
         button.textContent = text;
         window.setTimeout(function () { button.textContent = "Copy the embed code"; }, 2500);
@@ -2428,12 +2553,12 @@
   function placePanel(place) {
     var inPrison = place.prisonTotal > 0 && (state.prison || place.total === place.prisonTotal);
     var here = visible.filter(function (it) { return it.placeKey === place.key; });
-    var items = here.filter(function (it) { return (it.type === 3) === inPrison; });
+    var items = here.filter(function (it) { return (it.type === PRISON) === inPrison; });
     var jailed = inPrison ? 0 : here.length - items.length;
     var total = inPrison ? place.prisonTotal : place.total - place.prisonTotal;
     var hidden = Math.max(0, total - items.length);
-    var one = inPrison ? "hunger strike" : "protest";
-    var many = inPrison ? "hunger strikes" : "protests";
+    var one = inPrison ? "hunger strike" : ONE;
+    var many = inPrison ? "hunger strikes" : MANY;
     var title = inPrison ? place.prison || place.name : place.name;
     var shown = expanded.place ? items : items.slice(0, 100);
     var days = {};
@@ -2454,7 +2579,7 @@
         jailed > 0 ? el("button", { type: "button", class: "btn outline jail", "data-key": "prison", onclick: function () { openPrison(place.key); } },
           el("span", { class: "with-sym" }, symbol(3), el("span", { text: plural(jailed, "hunger strike", "hunger strikes") + " in " + (place.prison || "the prison here") }))) : null,
         inPrison && place.total > place.prisonTotal ? el("button", { type: "button", class: "btn outline jail", "data-key": "town", onclick: function () { openPlace(place.key); } },
-          "Other protests in " + place.name) : null,
+          "Other " + MANY + " in " + place.name) : null,
         el("ol", null, shown.map(function (it) {
           return el("li", null, el("button", { type: "button", class: "dayrow", onclick: function () { openProtest(it.row, true); } },
             el("span", { class: "top-line" }, el("span", { class: "with-sym" }, symbol(it.type), el("span", { class: "num", text: formatDate(it.date) })), it.name !== title ? el("span", { class: "small muted", text: it.name }) : null),
@@ -2463,7 +2588,7 @@
         items.length > 100 && !expanded.place ? el("button", { type: "button", class: "btn outline", onclick: function () { expanded.place = true; renderPanel(); } }, "Show all " + fmt(items.length)) : null,
         el("div", { class: "actions" },
           copyButton(),
-          formButton("Add a protest here", { kind: FORM_NEW, place: title, country: place.country })))
+          formButton("Add a " + ONE + " here", { kind: FORM_NEW, place: title, country: place.country })))
     ];
   }
 
@@ -2477,8 +2602,8 @@
     return [
       el("div", { class: "bar" },
         el("span", { class: "where", text: (position >= 0 ? fmt(position + 1) + " of " + fmt(visible.length) + " · " : "") + "record " + protest.row }),
-        el("button", { type: "button", class: "icon", "data-key": "previous", "aria-label": "Previous protest", title: "Previous protest", disabled: !previous, onclick: function () { if (previous) openProtest(previous.row, false); } }, "←"),
-        el("button", { type: "button", class: "icon", "data-key": "next", "aria-label": "Next protest", title: "Next protest", disabled: !following, onclick: function () { if (following) openProtest(following.row, false); } }, "→"),
+        el("button", { type: "button", class: "icon", "data-key": "previous", "aria-label": "Previous " + ONE, title: "Previous " + ONE, disabled: !previous, onclick: function () { if (previous) openProtest(previous.row, false); } }, "←"),
+        el("button", { type: "button", class: "icon", "data-key": "next", "aria-label": "Next " + ONE, title: "Next " + ONE, disabled: !following, onclick: function () { if (following) openProtest(following.row, false); } }, "→"),
         closeButton()),
       el("div", { class: "scroll" },
         el("div", { class: "head" },
@@ -2490,22 +2615,25 @@
             protest.state ? el("span", { class: "tag warn", title: STATE_NOTE[protest.state], text: STATE_LABEL[protest.state] }) : null,
             protest.announced ? el("span", { class: "tag warn", title: "Known only from a public event listing that announced this rally", text: "Announced" }) : null,
             protest.js ? el("span", { class: "tag gold", text: JS_LABEL[protest.js] }) : null)),
+        extraTop(protest) && extraTop(protest)[0],
         protest.what !== "" ? el("p", { dir: "auto", text: protest.what }) : null,
+        extraTop(protest) ? extraTop(protest).slice(1) : null,
         mediaSection(protest),
         el("section", null,
           el("h3", { text: "Sources" }),
           protest.source !== "" ? el("p", { class: "small muted", text: protest.source }) : null,
           protest.urls.length
             ? el("ol", { class: "sources" }, protest.urls.map(function (link) { return el("li", null, ext(link, linkLabel(link))); }))
-            : el("p", { class: "small muted", text: protest.urlsText !== "" ? protest.urlsText : "No link is stored for this protest" })),
-        protest.confirmation !== "" ? el("section", null, el("h3", { text: "How it was confirmed" }), el("p", null, linkify(protest.confirmation))) : null,
+            : el("p", { class: "small muted", text: protest.urlsText !== "" ? protest.urlsText : "No link is stored for this " + ONE })),
+        protest.confirmation !== "" ? el("section", null, el("h3", { text: extraOf(protest) ? "Evidence" : "How it was confirmed" }), el("p", null, linkify(protest.confirmation))) : null,
+        extraBottom(protest),
         protest.jsSource !== "" ? el("section", null, el("h3", { text: "Javid Shah" }), el("p", null, linkify(protest.jsSource))) : null,
         el("div", { class: "actions" },
-          place && protest.type === 3 && place.prisonTotal
+          place && protest.type === PRISON && place.prisonTotal
             ? el("button", { type: "button", class: "btn outline", onclick: function () { openPrison(place.key); } }, "All hunger strikes in " + (place.prison || place.name))
             : place ? el("button", { type: "button", class: "btn outline", onclick: function () { openPlace(place.key); } },
             // A place inside Iran can hold a few spots of one town; then it is not named after one of them here.
-            place.group === "out" || protest.name === place.name || baseName(protest.name) === place.name ? "All protests in " + place.name : "All protests at this place") : null,
+            place.group === "out" || protest.name === place.name || baseName(protest.name) === place.name ? "All " + MANY + " in " + place.name : "All " + MANY + " at this place") : null,
           copyButton(),
           formButton("Add a source or a correction", { kind: FORM_SOURCE, place: protest.name, country: protest.country, date: protest.date, row: protest.row })))
     ];
@@ -2515,7 +2643,7 @@
 
   var mediaOpen = new Set();    // the posts the visitor opened, so that a panel built again shows them again
   var mediaHeight = new Map();  // the height each post asked for, so that it does not jump when it is shown again
-  var MEDIA_AUTO = "iran-protests-show-media";
+  var MEDIA_AUTO = CFG.key + "-show-media";
 
   function mediaAuto() {
     try { return window.localStorage.getItem(MEDIA_AUTO) === "1"; } catch (e) { return false; }
@@ -2639,7 +2767,7 @@
     else if (state.row || state.key) {
       append(panel, [
         el("div", { class: "bar" }, el("span", { class: "where", text: "Not found" }), closeButton()),
-        el("div", { class: "scroll" }, el("p", { text: state.row ? "There is no protest with the record number " + state.row : "This place is not on the map" }))
+        el("div", { class: "scroll" }, el("p", { text: state.row ? "There is no " + ONE + " with the record number " + state.row : "This place is not on the map" }))
       ]);
     } else append(panel, overviewPanel());
     panel.classList.toggle("overlay", Boolean(state.row || state.key));
@@ -2885,7 +3013,7 @@
 
   function fillSelects() {
     var kind = $("kind");
-    kind.appendChild(el("option", { value: "", text: "All kinds of protest" }));
+    kind.appendChild(el("option", { value: "", text: CFG.allKinds }));
     TYPES.forEach(function (type) { kind.appendChild(el("option", { value: type.id, text: type.many })); });
     var country = $("country");
     country.appendChild(el("option", { value: "", text: "All countries" }));
@@ -2919,25 +3047,26 @@
   }
 
   function load() {
-    fetch("data/protests.json", { cache: "no-cache" })
+    fetch(CFG.data, { cache: "no-cache" })
       .then(function (response) {
         if (!response.ok) throw new Error("The data file answered with status " + response.status);
         return response.json();
       })
       .then(start)
       .catch(function (error) {
-        $("summary").textContent = "Couldn't load the protests";
-        $("empty").textContent = "Couldn't load the protests";
+        $("summary").textContent = "Couldn't load the " + MANY;
+        $("empty").textContent = "Couldn't load the " + MANY;
         var panel = $("panel");
         panel.textContent = "";
         append(panel, el("div", { class: "scroll" },
-          el("p", { text: "Couldn't load the protests" }),
+          el("p", { text: "Couldn't load the " + MANY }),
           el("p", { class: "small muted", text: String(error && error.message ? error.message : error) }),
           el("div", null, el("button", { type: "button", class: "btn outline", onclick: function () { location.reload(); } }, "Try again"))));
       });
   }
 
   initMap();
-  fitTo(WORLD, 5);
+  setUpMapPage();
+  if (CFG.abroad) fitTo(WORLD, 5); else fitTo(IRAN, 8);
   load();
 })();

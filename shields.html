@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' https://commons.wikimedia.org https://upload.wikimedia.org; frame-src https://platform.twitter.com https://t.me https://www.instagram.com https://www.youtube-nocookie.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Iran: civilians as shields</title>
+  <meta name="description" content="A map of reported cases of Iran's armed and security forces placing themselves, their weapons or prisoners among civilians, May 2025 to December 2026, each with its sources and a rating of the evidence.">
+  <meta name="theme-color" content="#0b0f17">
+  <meta name="referrer" content="no-referrer">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Iran: civilians as shields">
+  <meta property="og:description" content="A map of reported cases of Iran's armed and security forces placing themselves, their weapons or prisoners among civilians, May 2025 to December 2026, each with its sources and a rating of the evidence.">
+  <meta property="og:image" content="https://jaspertrp.github.io/iran-protests/og-shields.png">
+  <meta property="og:url" content="https://jaspertrp.github.io/iran-protests/shields.html">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://jaspertrp.github.io/iran-protests/og-shields.png">
+  <link rel="canonical" href="https://jaspertrp.github.io/iran-protests/shields.html">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"Iran: civilians as shields","description":"A map of reported cases of Iran's armed and security forces placing themselves, their weapons or prisoners among civilians, May 2025 to December 2026, each with its sources and a rating of the evidence.","url":"https://jaspertrp.github.io/iran-protests/shields.html","creator":{"@type":"Person","name":"Jasper Roest","affiliation":{"@type":"Organization","name":"The Right Place"}},"temporalCoverage":"2025-05/2026-12","spatialCoverage":"Iran","isAccessibleForFree":true,"keywords":["Iran","human shields","IRGC","map"],"distribution":[{"@type":"DataDownload","encodingFormat":"text/csv","contentUrl":"https://jaspertrp.github.io/iran-protests/downloads/iran_human_shields.csv"},{"@type":"DataDownload","encodingFormat":"application/geo+json","contentUrl":"https://jaspertrp.github.io/iran-protests/downloads/iran_human_shields.geojson"}]}</script>
+  <link rel="stylesheet" href="assets/leaflet/leaflet.css">
+  <link rel="stylesheet" href="assets/style.css?v=20261210e">
+</head>
+<body data-map="shields">
+  <div id="app" class="loading">
+    <header class="top">
+      <div class="title">
+        <nav class="maps" aria-label="Maps"><a href="./">Protests</a><a href="shields.html" aria-current="page">Human shields</a></nav>
+        <h1>Iran: civilians as shields</h1>
+        <p id="summary" class="muted">Loading the cases</p>
+      </div>
+      <div class="tools">
+        <div class="seg" role="group" aria-label="View">
+          <button type="button" id="tab-map" aria-pressed="true">Map</button>
+          <button type="button" id="tab-list" aria-pressed="false">List</button>
+        </div>
+        <input id="search" type="search" placeholder="Search place, country or text" aria-label="Search cases">
+        <a id="add" class="btn primary" target="_blank" rel="noopener noreferrer" hidden>Add a case</a>
+        <a id="open-full" class="btn outline" target="_blank" rel="noopener" hidden>Open the full map</a>
+      </div>
+    </header>
+
+    <div class="filters" role="search" aria-label="Filter the cases">
+      <div class="chips" role="group" aria-label="Where">
+        <button type="button" class="chip" data-region="">Everywhere</button>
+        <button type="button" class="chip" data-region="in">Inside Iran</button>
+        <button type="button" class="chip" data-region="out">Abroad</button>
+      </div>
+      <button type="button" id="more" class="btn ghost phone-only" aria-expanded="false">Filters</button>
+      <div class="extra" id="extra">
+        <select id="kind" aria-label="Kind of place"></select>
+        <select id="country" aria-label="Country abroad"></select>
+        <select id="prov" aria-label="Province of Iran"></select>
+        <label class="check"><input type="checkbox" id="media"> With a post or video</label>
+        <label class="check" id="links-label"><input type="checkbox" id="links"> Lines to Tehran</label>
+      </div>
+      <button type="button" id="clear" class="btn ghost" hidden>Clear filters</button>
+    </div>
+
+    <button type="button" id="jump-news" class="newsjump" hidden><span id="jump-text"></span><span aria-hidden="true">↓</span></button>
+
+    <main class="main">
+      <section class="stage">
+        <div class="view">
+          <div id="map" aria-label="Map of the cases"></div>
+          <div id="list" hidden><div class="listbar"><span id="list-count" aria-live="polite"></span><label class="sortby">Sort <select id="sort"></select></label></div></div>
+          <div class="mapctl" id="mapctl">
+            <button type="button" id="fit-world">World</button>
+            <button type="button" id="fit-iran">Iran</button>
+          </div>
+          <div class="mapctl styles" role="group" aria-label="How the cases are drawn">
+            <button type="button" data-style="small" aria-pressed="true" title="One small circle per place">Places</button>
+            <button type="button" data-style="big" aria-pressed="false" title="One circle per place, sized by the number of cases">By size</button>
+            <button type="button" data-style="dots" aria-pressed="false" title="One dot per case">Each case</button>
+          </div>
+          <div class="basectl" id="basectl">
+            <button type="button" class="basebtn" id="base-toggle" aria-expanded="false" aria-controls="base-menu" title="Choose the map"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 1.5 14.5 5 8 8.5 1.5 5z M1.5 8 8 11.5 14.5 8 M1.5 11 8 14.5 14.5 11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/></svg>Map</button>
+            <div class="basemenu" id="base-menu" role="group" aria-label="Map" hidden>
+              <button type="button" data-base="dark" aria-pressed="true"><span class="thumb t-dark"></span>Dark</button>
+              <button type="button" data-base="light" aria-pressed="false"><span class="thumb t-light"></span>Light</button>
+              <button type="button" data-base="terrain" aria-pressed="false"><span class="thumb t-terrain"></span>Terrain</button>
+              <button type="button" data-base="satellite" aria-pressed="false"><span class="thumb t-satellite"></span>Satellite</button>
+            </div>
+          </div>
+          <ul class="legend" id="legend">
+            <li id="legend-links"><span class="line"></span>Line from Tehran to a city abroad</li>
+            <li class="muted" id="legend-note">One circle per place, in the colour of its most common kind</li>
+          </ul>
+          <div class="float day" id="day" hidden></div>
+          <div class="float empty" id="empty">Loading the cases</div>
+        </div>
+        <ul class="key" aria-label="Kinds of place on the map">
+        </ul>
+        <div class="timeline">
+          <button type="button" id="play" class="btn outline">Play</button>
+          <div class="track">
+            <svg id="hist" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div class="range">
+              <div class="rail"></div>
+              <div class="fill" id="fill"></div>
+              <input type="range" id="from" min="0" max="1" step="1" value="0" aria-label="First day shown">
+              <input type="range" id="to" min="0" max="1" step="1" value="1" aria-label="Last day shown">
+            </div>
+          </div>
+          <div class="period">
+            <span id="period"></span>
+            <button type="button" id="whole" class="link" hidden>Show whole period</button>
+            <span id="whole-note" class="muted">Whole period</span>
+          </div>
+        </div>
+      </section>
+      <aside id="panel" class="panel" aria-live="polite"></aside>
+    </main>
+  </div>
+  <noscript><p class="noscript">This map needs JavaScript. The data behind it is in the file data/shields.json and in downloads/.</p></noscript>
+  <script src="assets/leaflet/leaflet.js"></script>
+  <script src="assets/app.js?v=20261210e"></script>
+</body>
+</html>

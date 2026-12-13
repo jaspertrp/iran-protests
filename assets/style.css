@@ -381,3 +381,15 @@ select {
 .channels a { color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .paneltabs { display: flex; width: 100%; margin-bottom: 14px; }
 .paneltabs button { flex: 1; }
+.maps { display: flex; gap: 2px; margin: 0 0 4px; font-size: 12px; }
+.maps a { padding: 2px 8px; border-radius: 4px; color: var(--muted); text-decoration: none; font-weight: 600; }
+.maps a:hover { background: var(--hover); color: var(--text); }
+.maps a[aria-current="page"] { background: var(--selected); color: var(--text); }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.note { padding: 8px 10px; border-left: 3px solid var(--line-strong); background: var(--raised); border-radius: 4px; font-size: 13px; }
+.photos { display: flex; flex-direction: column; gap: 10px; }
+.photo { margin: 0; }
+.photo img, .photo video { width: 100%; height: auto; border-radius: 4px; display: block; }
+details.legal summary { cursor: pointer; font-weight: 600; }
