@@ -2032,8 +2032,8 @@
       button.setAttribute("aria-pressed", String(button.getAttribute("data-style") === state.style));
     });
     $("legend-note").textContent = state.style === "dots" ? "One dot is one protest"
-      : state.style === "big" ? "One circle per place; a bigger circle means more protests. Colour: the most common kind there; a small green triangle: regime supporters protested there too"
-      : "One circle per place. Colour: the most common kind there; a small green triangle: regime supporters protested there too";
+      : state.style === "big" ? "One circle per place, bigger with more protests, in the colour of its most common kind"
+      : "One circle per place, in the colour of its most common kind";
     $("clear").hidden = !hasFilters();
   }
 
