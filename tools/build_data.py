@@ -1,17 +1,19 @@
-"""Builds data/protests.json, the data file of the map, from an export of the protest database.
+"""Builds data/protests.json, the data file of the map, and feed.xml from the files in source/.
 
-Use: python3 tools/build_data.py <export.json> <data/protests.json> [date of the data, YYYY-MM-DD]
+Use: python3 tools/build_data.py [source folder] [data/protests.json] [date of the data, YYYY-MM-DD]
+     (defaults: source, data/protests.json, today)
 
-The export holds two lists:
-  rows:   [row id, place, date, country, province, scope, state, Javid Shah, what happened, source,
-           source links, confirmation, Javid Shah source, latitude, longitude]
-  xposts: [row id, account, link, date posted, description, status]
+The source folder holds two CSV files (see source/README.md):
+  protests.csv:  row_id, name, date, country, province, scope, state, javid_shah, what_happened, source,
+                 source_urls, confirmation, javid_shah_source, lat, lon
+  x_posts.csv:   row_id, account, link, posted, text, status
 
 Only counted protests are published. Left out are reports marked Uncertain and the two kinds of record
 that are not protests by Iranians (non-Iranian celebrations, regime images torn down abroad).
 A description that is text copied from an NCRI statement is replaced by a plain line; the source link stays.
 """
 import collections
+import csv
 import datetime
 import html
 import json
@@ -87,9 +89,27 @@ def write_feed(rows, strings, path, today):
         f.write(feed)
 
 
+PROTEST_FIELDS = ["row_id", "name", "date", "country", "province", "scope", "state", "javid_shah", "what_happened", "source",
+                  "source_urls", "confirmation", "javid_shah_source", "lat", "lon"]
+POST_FIELDS = ["row_id", "account", "link", "posted", "text", "status"]
+
+
+def read_csv(path, fields):
+    with open(path, encoding="utf-8", newline="") as f:
+        reader = csv.reader(f)
+        header = next(reader)
+        if header != fields:
+            sys.exit("%s: the columns must be %s" % (path, ", ".join(fields)))
+        return [[int(r[0])] + r[1:] for r in reader if r]
+
+
+def read_source(folder):
+    return {"rows": read_csv(os.path.join(folder, "protests.csv"), PROTEST_FIELDS),
+            "xposts": read_csv(os.path.join(folder, "x_posts.csv"), POST_FIELDS)}
+
+
 def main(source, target, today):
-    with open(source, encoding="utf-8") as f:
-        raw = json.load(f)
+    raw = read_source(source)
     strings, index = [], {}
 
     def sid(text):
@@ -138,6 +158,7 @@ def main(source, target, today):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 3:
-        sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else datetime.date.today().isoformat())
+    args = sys.argv[1:]
+    main(args[0] if len(args) > 0 else "source",
+         args[1] if len(args) > 1 else "data/protests.json",
+         args[2] if len(args) > 2 else datetime.date.today().isoformat())

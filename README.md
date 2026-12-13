@@ -42,10 +42,14 @@ The filter "With a post or video" (`media=1` in the address) shows only the prot
 | --- | --- |
 | `index.html`, `assets/style.css`, `assets/app.js` | The site. Plain HTML, CSS and JavaScript; there is no build step. |
 | `assets/leaflet/` | Leaflet 1.9.4, the map library, with its licence. |
-| `data/protests.json` | The protests. |
+| `source/protests.csv`, `source/x_posts.csv` | The protest data: one row per protest, and the posts on X that show them. This is where the data is kept and changed; see `source/README.md`. |
+| `data/protests.json` | The protests as the site reads them, built from `source/`. |
 | `data/basemap.json` | Land, borders, the provinces of Iran, lakes and country names, drawn under the protests when zoomed out. |
 | `data/map/` | The detailed map from zoom level 5 on, in squares listed in `index.json`: land, borders, built-up areas, rivers, roads, railways and towns (`a/` for zoom 5 to 7, `b/` from zoom 8), and for Iran the streets, parks, universities and names of quarters from OpenStreetMap (`c/` from zoom 10, `d/` with the residential streets from zoom 13). |
-| `tools/build_data.py` | Makes `data/protests.json` from an export of the protest database. |
+| `tools/build_data.py` | Makes `data/protests.json` and `feed.xml` from `source/`. |
+| `tools/check_source.py` | Checks `source/` for wrong or doubled rows before a build. |
+| `.github/workflows/build.yml` | Runs the check and the build after every change to `source/`, and commits the new `data/protests.json` and `feed.xml`. |
+| `tools/linkedin/` | Draws the picture for LinkedIn from `source/protests.csv`: `make_image.py`, with the world outline and the flag it uses. |
 | `feed.xml` | An Atom feed with one entry per day for the fourteen newest days, written by `tools/build_data.py`. |
 | `manifest.webmanifest`, `icon-*.png` | Name and icons for when a visitor adds the site to a phone's home screen. |
 | `tools/build_basemap.py` | Makes `data/basemap.json` from Natural Earth files. |
@@ -56,6 +60,8 @@ The filter "With a post or video" (`media=1` in the address) shows only the prot
 | `assets/thumb-*.webp` | The four small pictures in the map chooser. |
 | `og.png`, `favicon.svg` | Preview image for shared links, and the site icon. |
 | `.nojekyll` | Tells GitHub Pages to serve the files as they are. |
+
+To change the data, edit `source/protests.csv` (on GitHub or in a spreadsheet that keeps UTF-8 and the column order) and commit; the site data is rebuilt by itself. To build by hand: `python3 tools/check_source.py && python3 tools/build_data.py`.
 
 To look at the site on your own computer, serve the folder (`python3 -m http.server`) and open http://localhost:8000/. Opening `index.html` straight from disk does not work, because the browser then refuses to read the data files.
 
