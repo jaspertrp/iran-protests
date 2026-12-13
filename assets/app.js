@@ -2215,6 +2215,25 @@
       el("p", { class: "small muted", text: "Protests by regime supporters are rallies of the regime's own camp against its leaders or policies. They are shown in green and are not counted with the protests against the regime." }));
   }
 
+  // Video channels that explain and follow the protests. They are commentary, not sources for single protests.
+  var CHANNELS = [
+    { name: "Tousi TV", url: "https://www.youtube.com/@TousiTV", note: "Mahyar Tousi's daily news and live shows from the UK, often on Iran and the regime" },
+    { name: "Ali Samani", url: "https://www.youtube.com/@alisamanif", note: "Daily analysis of events in Iran by an Iranian-American commentator" },
+    { name: "Liberty Politics", url: "https://www.youtube.com/@Liberty-Politics", note: "Live daily panel on the news from Iran, the US and Israel" },
+    { name: "Goldie Ghamari", url: "https://www.youtube.com/@gghamarimpp", note: "Iranian-Canadian former Ontario MPP on the uprising and the regime" }
+  ];
+
+  function videoChannels() {
+    return el("section", null,
+      el("h3", { text: "Watch and learn" }),
+      el("p", { class: "small muted", text: "Video channels that follow the protests and explain what is happening in Iran. They are commentary with their own views, not sources for the protests on the map." }),
+      el("ul", { class: "channels" }, CHANNELS.map(function (c) {
+        return el("li", null,
+          el("a", { href: c.url, target: "_blank", rel: "noopener", text: c.name }),
+          el("span", { class: "small muted", text: c.note }));
+      })));
+  }
+
   function rankList(title, items, onPick, slot) {
     if (items.length === 0) return null;
     var shown = expanded[slot] ? items : items.slice(0, 8);
@@ -2334,6 +2353,7 @@
       newsSection(),
       el("div", null, el("button", { type: "button", class: "btn primary", "data-key": "next", disabled: visible.length === 0, onclick: function () { var rows = ordered(); if (rows[0]) openProtest(rows[0].row, true); } }, "Go through the protests")),
       typeList(),
+      videoChannels(),
       rankList("Countries abroad", view.countries, pickCountry, "countries"),
       rankList("Provinces of Iran", view.provinces, pickProvince, "provinces"),
       el("div", { class: "credit" },
