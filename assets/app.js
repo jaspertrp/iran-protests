@@ -25,13 +25,19 @@
     { id: "abroad", one: "Rally abroad", many: "Rallies abroad", color: "#f2c14e", shape: "circle" },
     { id: "strike", one: "Strike or economic protest", many: "Strikes and economic protests", color: "#6ab3fd", shape: "square" },
     { id: "prison", one: "Prison hunger strike", many: "Prison hunger strikes", color: "#9461e8", shape: "prison" },
-    { id: "wall", one: "Wall slogan or poster", many: "Wall slogans and posters", color: "#5ef9f1", shape: "diamond" }
+    { id: "wall", one: "Wall slogan or poster", many: "Wall slogans and posters", color: "#5ef9f1", shape: "diamond" },
+    { id: "regime", one: "Protest by regime supporters", many: "Protests by regime supporters", color: "#169b62", shape: "triangle" }
   ];
+  // Supporters of the regime protesting against its own leaders or policies. They are on the map in their own colour, but
+  // they are not protests against the regime, so no number of protests, place, country or bar of the timeline counts them.
+  var REGIME = 5;
+  // When only the protests by regime supporters are shown, the numbers count those instead.
+  function counted(it) { return it.type !== REGIME || state.type === "regime"; }
   // Index = the scope code in the data file.
-  var GROUPS = ["in", "out", "in", "in", "in", "out", "in"];
-  var TYPE_OF = [0, 1, 2, 3, 4, 4, 4];
+  var GROUPS = ["in", "out", "in", "in", "in", "out", "in", "in"];
+  var TYPE_OF = [0, 1, 2, 3, 4, 4, 4, 5];
   // The timeline stacks the types in this order, from the bottom up.
-  var STACK = [0, 2, 3, 4, 1];
+  var STACK = [0, 2, 3, 4, 1, 5];
   var STATE_LABEL = ["", "Day taken from post time", "Attempted: banned or blocked"];
   var STATE_NOTE = ["", "The source gives no day, so the day is the one the report was posted on", "The authorities banned or blocked this rally"];
   var JS_LABEL = ["", "Javid Shah chanted", "Javid Shah written"];
@@ -59,7 +65,7 @@
   var base = [];        // the protests that pass the filters, whatever their day
   var baseAnyType = []; // the same, but for every type: for the numbers per type
   var visible = [];     // the protests of base inside the period shown
-  var view = { byPlace: new Map(), types: [0, 0, 0, 0, 0], stats: { protests: 0, places: 0, cities: 0, countries: 0 }, countries: [], provinces: [] };
+  var view = { byPlace: new Map(), types: [0, 0, 0, 0, 0, 0], stats: { protests: 0, places: 0, cities: 0, countries: 0 }, countries: [], provinces: [] };
   var expanded = { countries: false, provinces: false, place: false };
   var playTimer = 0;
   var searchTimer = 0;
@@ -402,14 +408,22 @@
     var provinces = new Map();
     var places = 0;
     var cities = 0;
+    var countedPlaces = new Set();
+    var protests = 0;
     visible.forEach(function (it) {
-      if (it.group === "out") countries.set(it.country, (countries.get(it.country) || 0) + 1);
-      else provinces.set(it.province, (provinces.get(it.province) || 0) + 1);
+      if (counted(it)) {
+        protests += 1;
+        if (it.group === "out") countries.set(it.country, (countries.get(it.country) || 0) + 1);
+        else provinces.set(it.province, (provinces.get(it.province) || 0) + 1);
+      }
       if (it.placeKey === "") return;
       var list = byPlace.get(it.placeKey);
       if (!list) {
         list = [];
         byPlace.set(it.placeKey, list);
+      }
+      if (counted(it) && !countedPlaces.has(it.placeKey)) {
+        countedPlaces.add(it.placeKey);
         if (it.group === "in") places += 1; else cities += 1;
       }
       list.push(it);
@@ -421,7 +435,7 @@
     view = {
       byPlace: byPlace,
       types: types,
-      stats: { protests: visible.length, places: places, cities: cities, countries: byCountry.length },
+      stats: { protests: protests, places: places, cities: cities, countries: byCountry.length },
       countries: byCountry,
       provinces: rank(provinces)
     };
@@ -1510,7 +1524,7 @@
   function drawPlaces(ctx, bounds, zoom, chosen) {
     ctx.lineWidth = 0.8;
     ctx.strokeStyle = "rgba(11, 15, 23, 0.85)";
-    var tally = [0, 0, 0, 0, 0];
+    var tally = [0, 0, 0, 0, 0, 0];
     data.places.forEach(function (place) {
       var list = view.byPlace.get(place.key);
       if (!list) return;
@@ -1518,17 +1532,29 @@
       var r = placeRadius(count, zoom);
       var centre = map.latLngToLayerPoint([place.lat, place.lon]);
       if (centre.x + r < bounds.min.x || centre.x - r > bounds.max.x || centre.y + r < bounds.min.y || centre.y - r > bounds.max.y) return;
-      tally[0] = tally[1] = tally[2] = tally[3] = tally[4] = 0;
+      tally[0] = tally[1] = tally[2] = tally[3] = tally[4] = tally[5] = 0;
       list.forEach(function (it) { tally[it.type] += 1; });
+      // A place takes the colour of its most common protest against the regime; only a place with none is green.
       var main = 0;
       for (var t = 1; t < 5; t++) if (tally[t] > tally[main]) main = t;
+      if (tally[main] === 0 && tally[REGIME] > 0) main = REGIME;
       ctx.fillStyle = TYPES[main].color;
       ctx.globalAlpha = state.style === "big" ? 0.85 : 1;
-      ctx.beginPath();
-      ctx.arc(centre.x, centre.y, r, 0, 6.2832);
-      ctx.fill();
+      if (main === REGIME) {
+        // A place with only protests by regime supporters is a green triangle, so it never depends on colour alone.
+        drawShape(ctx, "triangle", centre.x, centre.y, r, false);
+      } else {
+        ctx.beginPath();
+        ctx.arc(centre.x, centre.y, r, 0, 6.2832);
+        ctx.fill();
+      }
       ctx.globalAlpha = 1;
       ctx.stroke();
+      // A place that also had protests by regime supporters gets a small green triangle at its upper right.
+      if (main !== REGIME && tally[REGIME] > 0) {
+        ctx.fillStyle = TYPES[REGIME].color;
+        drawShape(ctx, "triangle", centre.x + r + 2.5, centre.y - r - 1, Math.max(2.6, r * 0.62), true);
+      }
       var pile = { place: place, x: centre.x, y: centre.y, count: count, extent: r, core: r, free: true, jailed: 0, r: r };
       drawn.piles.push(pile);
       drawn.byKey.set(place.key, pile);
@@ -2006,8 +2032,8 @@
       button.setAttribute("aria-pressed", String(button.getAttribute("data-style") === state.style));
     });
     $("legend-note").textContent = state.style === "dots" ? "One dot is one protest"
-      : state.style === "big" ? "One circle per place; a bigger circle means more protests. Colour: the most common kind there"
-      : "One circle per place. Colour: the most common kind there";
+      : state.style === "big" ? "One circle per place; a bigger circle means more protests. Colour: the most common kind there; a small green triangle: regime supporters protested there too"
+      : "One circle per place. Colour: the most common kind there; a small green triangle: regime supporters protested there too";
     $("clear").hidden = !hasFilters();
   }
 
@@ -2028,7 +2054,7 @@
     var height = 36;
     var perType = TYPES.map(function () { return new Array(n).fill(0); });
     var totals = new Array(n).fill(0);
-    base.forEach(function (it) { perType[it.type][it.day] += 1; totals[it.day] += 1; });
+    base.forEach(function (it) { if (!counted(it)) return; perType[it.type][it.day] += 1; totals[it.day] += 1; });
     var max = 1;
     for (var day = 0; day < n; day++) max = Math.max(max, totals[day]);
     var root = $("hist");
@@ -2185,7 +2211,8 @@
         var on = state.type === type.id;
         return el("li", null, el("button", { type: "button", class: on ? "on" : null, "aria-pressed": String(on), "data-key": "type-" + type.id, onclick: function () { setFilter({ type: on ? "" : type.id }, "if none"); } },
           el("span", { class: "with-sym" }, symbol(index), type.many), el("span", { class: "count", text: fmt(view.types[index]) })));
-      })));
+      })),
+      el("p", { class: "small muted", text: "Protests by regime supporters are rallies of the regime's own camp against its leaders or policies. They are shown in green and are not counted with the protests against the regime." }));
   }
 
   function rankList(title, items, onPick, slot) {
@@ -2257,7 +2284,7 @@
     if (rows.length === 0) return null;
     var perDay = new Map();
     var week = 0;
-    rows.forEach(function (it) { perDay.set(it.day, (perDay.get(it.day) || 0) + 1); if (it.day > rows[0].day - 7) week += 1; });
+    rows.forEach(function (it) { if (!counted(it)) return; perDay.set(it.day, (perDay.get(it.day) || 0) + 1); if (it.day > rows[0].day - 7) week += 1; });
     var entries = [];
     var strikes = new Map();
     rows.forEach(function (it) {
@@ -2276,7 +2303,7 @@
         day = it.day;
         parts.push(el("h4", { class: "newsday" },
           el("span", { text: WEEKDAYS[new Date(it.date + "T00:00:00Z").getUTCDay()] + " " + formatDate(it.date) }),
-          el("span", { class: "count", text: plural(perDay.get(day), "protest", "protests") })));
+          el("span", { class: "count", text: perDay.get(day) ? plural(perDay.get(day), "protest", "protests") : "" })));
         list = el("ul", { class: "news" });
         parts.push(list);
       }
@@ -2303,7 +2330,7 @@
         s.places > 0 || s.protests === 0 ? tile(s.places, s.places === 1 ? "place in Iran" : "places in Iran") : null,
         s.cities > 0 || s.protests === 0 ? tile(s.cities, s.cities === 1 ? "city abroad" : "cities abroad") : null,
         s.countries > 0 || s.protests === 0 ? tile(s.countries, s.countries === 1 ? "country" : "countries") : null),
-      narrowed ? el("p", { class: "small muted", text: "These numbers follow the filters and the period shown. All protests: " + fmt(data.protests.length) }) : null,
+      narrowed ? el("p", { class: "small muted", text: "These numbers follow the filters and the period shown. All protests: " + fmt(data.protests.filter(function (it) { return it.type !== REGIME; }).length) }) : null,
       newsSection(),
       el("div", null, el("button", { type: "button", class: "btn primary", "data-key": "next", disabled: visible.length === 0, onclick: function () { var rows = ordered(); if (rows[0]) openProtest(rows[0].row, true); } }, "Go through the protests")),
       typeList(),

@@ -32,7 +32,11 @@ SCOPES = [
     "Graffiti – inside Iran",
     "Graffiti – abroad",
     "Posters / stickers – inside Iran",
+    "Regime supporters protesting – inside Iran",
 ]
+# Protests by supporters of the regime against its own leaders or policies: shown on the map in their own colour,
+# never counted with the protests against the regime.
+REGIME = 7
 SCOPE = {name: code for code, name in enumerate(SCOPES)}
 STATE = {"": 0, "Inferred": 1, "Attempted": 2}
 JAVID_SHAH = {"": 0, "Not stated": 0, "Chanted": 1, "Written (graffiti)": 2}
@@ -51,7 +55,8 @@ def write_feed(rows, strings, path, today):
     """feed.xml next to index.html: one entry per day for the fourteen newest days, for people who follow the site in a feed reader."""
     per_day = collections.defaultdict(list)
     for r in rows:
-        per_day[r[1]].append(r)
+        if r[4] != REGIME:
+            per_day[r[1]].append(r)
     entries = []
     for number in sorted(per_day, reverse=True)[:14]:
         date = FIRST + datetime.timedelta(days=number)
@@ -153,7 +158,7 @@ def main(source, target, today):
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     # data/protests.json sits in <site>/data/, so the feed goes one folder up, next to index.html.
     write_feed(rows, strings, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(target))), "feed.xml"), today)
-    print("protests", len(rows), "| texts", len(strings), "| posts on X", sum(len(v) for v in xposts.values()), "on", len(xposts), "protests",
+    print("protests", sum(1 for r in rows if r[4] != REGIME), "| by regime supporters", sum(1 for r in rows if r[4] == REGIME), "| rows", len(rows), "| texts", len(strings), "| posts on X", sum(len(v) for v in xposts.values()), "on", len(xposts), "protests",
           "| NCRI texts replaced", replaced, "| known only from a listing", announced)
 
 

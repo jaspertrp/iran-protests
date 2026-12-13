@@ -100,6 +100,7 @@ a:hover { text-decoration-thickness: 2px; }
 .t-strike { --type: #6ab3fd; }
 .t-prison { --type: #9461e8; }
 .t-wall { --type: #5ef9f1; }
+.t-regime { --type: #169b62; }
 .with-sym { display: inline-flex; align-items: center; gap: 7px; }
 .rank button.on { background: var(--selected); color: var(--text); }
 .extra { display: contents; }

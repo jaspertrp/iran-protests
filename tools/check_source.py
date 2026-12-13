@@ -26,6 +26,7 @@ SCOPES = {
     "Inside Iran", "Diaspora / abroad", "Strikes / economic protests – inside Iran", "Prison hunger strike",
     "Graffiti – inside Iran", "Graffiti – abroad", "Posters / stickers – inside Iran",
     "Non-Iranian celebration (Khamenei's death)", "Regime images torn down – abroad",
+    "Regime supporters protesting – inside Iran",
 }
 STATES = {"", "Inferred", "Uncertain", "Attempted"}
 JAVID_SHAH = {"", "Not stated", "Chanted", "Written (graffiti)"}

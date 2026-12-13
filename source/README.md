@@ -15,7 +15,7 @@ One row per protest. UTF-8, comma-separated, with double quotes around fields th
 | `date` | The day of the protest, `YYYY-MM-DD`. |
 | `country` | The country, in English. |
 | `province` | Province or state. |
-| `scope` | The kind of protest, one of: `Inside Iran`, `Strikes / economic protests – inside Iran`, `Prison hunger strike`, `Graffiti – inside Iran`, `Posters / stickers – inside Iran`, `Diaspora / abroad`, `Graffiti – abroad`. Two more are kept but not shown on the map: `Non-Iranian celebration (Khamenei's death)` and `Regime images torn down – abroad`. |
+| `scope` | The kind of protest, one of: `Inside Iran`, `Strikes / economic protests – inside Iran`, `Prison hunger strike`, `Graffiti – inside Iran`, `Posters / stickers – inside Iran`, `Diaspora / abroad`, `Graffiti – abroad`. `Regime supporters protesting – inside Iran` is for rallies of the regime's own camp (hardliners, Basij, shroud-wearers) against its leaders or policies: shown on the map in green, never counted with the protests. Two more are kept but not shown on the map: `Non-Iranian celebration (Khamenei's death)` and `Regime images torn down – abroad`. |
 | `state` | Empty for a reported protest, or: `Inferred` (the day comes from the time the report was posted, or is worked out from it), `Attempted` (the rally was banned or blocked), `Uncertain` (kept for the record, not shown on the map). |
 | `javid_shah` | `Chanted`, `Written (graffiti)`, `Not stated`, or empty. |
 | `what_happened` | One line in English on what happened. For a strike or economic protest: one row per city per day, each group as `Group: action`, separated by `;`, for example `Retirees (telecom): rally over pensions and benefits; Workers (steel): strike`. |
@@ -41,6 +41,7 @@ Posts on X that show a protest. They appear in the protest's panel under "Posts 
 ## Rules
 
 - A protest by Iranians, with a place and a day, reported by a public source. Not counted: pro-regime rallies, anti-war protests, protests by non-Iranians.
+- Regime supporters protesting against the regime's own leaders or policies (for example hardliners against negotiations or against the government's hijab policy) are kept as their own kind, shown in green and left out of every count. Rallies for the regime, such as the nightly state rallies, are not kept.
 - One protest per place, per day, per kind.
 - Text copied from NCRI statements is not kept here; such rows carry a plain line and the link to the statement.
 
