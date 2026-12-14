@@ -34,18 +34,16 @@
         { id: "abroad", one: "Rally abroad", many: "Rallies abroad", short: "Rally abroad", color: "#f2c14e", shape: "circle" },
         { id: "strike", one: "Strike or economic protest", many: "Strikes and economic protests", short: "Strike", color: "#6ab3fd", shape: "square" },
         { id: "prison", one: "Prison hunger strike", many: "Prison hunger strikes", short: "Prison", color: "#9461e8", shape: "prison" },
-        { id: "wall", one: "Wall slogan or poster", many: "Wall slogans and posters", short: "Wall slogan", color: "#5ef9f1", shape: "diamond" },
-        { id: "regime", one: "Protest by regime supporters", many: "Protests by regime supporters", short: "Regime supporters", legend: "Regime supporters (not counted)", color: "#169b62", shape: "triangle" }
+        { id: "wall", one: "Wall slogan or poster", many: "Wall slogans and posters", short: "Wall slogan", color: "#5ef9f1", shape: "diamond" }
       ],
       // Index = the scope code in the data file.
-      groups: ["in", "out", "in", "in", "in", "out", "in", "in"],
-      typeOf: [0, 1, 2, 3, 4, 4, 4, 5],
+      groups: ["in", "out", "in", "in", "in", "out", "in"],
+      typeOf: [0, 1, 2, 3, 4, 4, 4],
       // The timeline stacks the types in this order, from the bottom up.
-      stack: [0, 2, 3, 4, 1, 5],
+      stack: [0, 2, 3, 4, 1],
       prison: 3,  // the place of the prison hunger strikes in types: drawn as one prison per place
-      // Supporters of the regime protesting against its own leaders or policies. They are on the map in their own colour,
-      // but they are not protests against the regime, so no number, place, country or bar of the timeline counts them.
-      regime: 5,
+      // No layer for protests by regime supporters: they are not collected for now (-1 = none).
+      regime: -1,
       abroad: true,
       feed: true,
       stateLabel: ["", "Day taken from post time", "Attempted: banned or blocked"],

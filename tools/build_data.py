@@ -32,11 +32,9 @@ SCOPES = [
     "Graffiti – inside Iran",
     "Graffiti – abroad",
     "Posters / stickers – inside Iran",
-    "Regime supporters protesting – inside Iran",
 ]
-# Protests by supporters of the regime against its own leaders or policies: shown on the map in their own colour,
-# never counted with the protests against the regime.
-REGIME = 7
+# Protests by regime supporters are not collected for now, so there is no such code (the app's map settings say the same).
+REGIME = None
 SCOPE = {name: code for code, name in enumerate(SCOPES)}
 STATE = {"": 0, "Inferred": 1, "Attempted": 2}
 JAVID_SHAH = {"": 0, "Not stated": 0, "Chanted": 1, "Written (graffiti)": 2}
