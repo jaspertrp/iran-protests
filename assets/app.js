@@ -1719,7 +1719,7 @@
     if (state.style !== "dots") {
       var at = placeAt(event.layerPoint, 2);
       if (!at) { clearHover(); return; }
-      showHover("k" + at.place.key, at.x, at.y, at.r + 3, at.place.name + ": " + plural(at.count, ONE, MANY) + ". Click to see them");
+      showHover("k" + at.place.key, at.x, at.y, at.r + 3, at.place.name + ": " + plural(at.count, ONE, MANY) + (onlyItemAt(at.place.key) ? ". Click to open it" : ". Click to see them"));
       return;
     }
     var jail = prisonAt(event.layerPoint, 2);
@@ -1738,11 +1738,22 @@
 
   // A click on a dot that lies free opens that protest. A click on a pressed pile zooms in to where its dots lie free;
   // on a wide screen the list of that place opens beside the map as well.
+  // When a place on the map holds just one item with the current filters, a click opens that item straight away.
+  function onlyItemAt(key) {
+    var found = null, count = 0;
+    for (var i = 0; i < visible.length && count < 2; i++) {
+      if (visible[i].placeKey === key) { found = visible[i]; count += 1; }
+    }
+    return count === 1 ? found : null;
+  }
+
   function onMapClick(event) {
     if (zooming || !data) return;
     if (state.style !== "dots") {
       var at = placeAt(event.layerPoint, coarsePointer() ? 8 : 2);
       if (!at) return;
+      var only = onlyItemAt(at.place.key);
+      if (only) { clearHover(); openProtest(only.row, true, true); return; }
       if (state.embed) { openPlace(at.place.key); return; }
       clearHover();
       state.row = 0;
@@ -1761,6 +1772,8 @@
     if (!pile) return;
     clearHover();
     if (pile.free) { openProtest(protest.row, true, true); return; }
+    var single = onlyItemAt(pile.place.key);
+    if (single) { openProtest(single.row, true, true); return; }
     if (state.embed) { openPlace(pile.place.key); return; }
     var zoom = Math.floor(map.getZoom()) + 1;
     while (zoom < map.getMaxZoom() && !liesFree(pile.count, zoom)) zoom += 1;
